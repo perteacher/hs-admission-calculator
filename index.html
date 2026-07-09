@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>부산 고입전형 환산점수 · 석차 계산기</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#fff; --text:#1f2330; --muted:#6b7280;
+  --accent:#3759f5; --accent-soft:#e9efff; --line:#e6e8ef;
+  --good:#16a34a; --warn:#d97706; --bad:#dc2626;
+  --rank1:#fde68a; --rank2:#e5e7eb; --rank3:#fecaca;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:var(--bg);color:var(--text);line-height:1.55}
+.container{max-width:1280px;margin:0 auto;padding:24px 18px 80px}
+header{margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px;margin:16px 0}
+.tab{flex:1;padding:9px 12px;border:0;background:transparent;border-radius:7px;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.tab.active{background:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 12px}
+.card h3{font-size:14px;color:var(--accent);margin:14px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;vertical-align:middle}
+th{background:#fafbff;font-weight:600;color:#374151;font-size:12px}
+tr:hover td{background:#fafbff}
+.name-cell{text-align:left;font-weight:600}
+.rank-badge{display:inline-block;min-width:32px;padding:3px 8px;border-radius:12px;font-weight:700;font-size:13px;background:#eef2ff;color:#3759f5}
+.rank-badge.r1{background:var(--rank1);color:#92400e}
+.rank-badge.r2{background:var(--rank2);color:#374151}
+.rank-badge.r3{background:var(--rank3);color:#991b1b}
+.klass-badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#eef2ff;color:#3759f5}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.search{flex:1;min-width:200px;padding:9px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+select,input[type=text],input[type=number]{padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-size:13px;background:#fff;font-family:inherit}
+input[type=number]{width:70px;text-align:right}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi .item{background:#fafbff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .label{font-size:12px;color:var(--muted)}
+.kpi .value{font-size:22px;font-weight:700;margin-top:4px}
+.kpi .unit{font-size:12px;color:var(--muted);margin-left:3px}
+.flex{display:flex;gap:14px;flex-wrap:wrap}
+.flex>*{flex:1;min-width:280px}
+.semester-box{background:#fafbff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.semester-box h3{font-size:13px;margin:0 0 8px;color:var(--accent)}
+.tag{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600;margin-right:4px}
+.tag.A{background:#dcfce7;color:#166534}
+.tag.B{background:#dbeafe;color:#1e40af}
+.tag.C{background:#fef9c3;color:#854d0e}
+.tag.D{background:#fed7aa;color:#9a3412}
+.tag.E{background:#fee2e2;color:#991b1b}
+.tag.P{background:#e5e7eb;color:#374151}
+.formula{font-family:'Consolas','Monaco',monospace;background:#fafbff;padding:10px 14px;border-radius:7px;border:1px solid var(--line);font-size:12px;overflow-x:auto;white-space:pre;line-height:1.7}
+.notice{background:#fef9c3;border:1px solid #fde68a;color:#713f12;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px}
+.notice.info{background:#dbeafe;border-color:#93c5fd;color:#1e40af}
+.btn{padding:8px 14px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-size:13px;font-weight:600;color:#374151;text-decoration:none;display:inline-block}
+.btn:hover{background:#fafbff}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:#2745d4}
+.btn.danger{background:#fff;color:var(--bad);border-color:#fecaca}
+.btn.danger:hover{background:#fef2f2}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+.row label{flex:1;color:#374151}
+.year-grp{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.year-grp h4{font-size:13px;margin:0 0 6px;color:var(--accent)}
+small.note{font-size:11px;color:var(--muted)}
+.subject-table{font-size:12px}
+.subject-table td{padding:5px 8px;text-align:center}
+.subject-table td:first-child,.subject-table td:nth-child(2){text-align:left}
+.detail-line{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
+.detail-line .lbl{color:var(--muted)}
+.detail-line .val{font-weight:600}
+.muted{color:var(--muted);font-size:12px}
+.legend{font-size:11px;color:var(--muted);margin-top:4px}
+.class-tabs{display:inline-flex;background:#f0f3fa;border-radius:8px;padding:3px;gap:2px;flex-wrap:wrap}
+.class-tabs button{padding:6px 14px;border:0;background:transparent;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.class-tabs button.active{background:#fff;color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,0.05)}
+
+/* === 시작화면 / 업로드 === */
+.welcome{max-width:760px;margin:30px auto;text-align:center}
+.welcome h1{font-size:28px;margin-bottom:8px}
+.welcome .lead{color:var(--muted);font-size:15px;margin-bottom:24px}
+.uploader{background:var(--card);border:2.5px dashed var(--accent);border-radius:14px;padding:40px 24px;cursor:pointer;transition:all .15s;margin-bottom:18px}
+.uploader:hover, .uploader.dragover{background:var(--accent-soft);border-color:#2745d4;transform:translateY(-1px)}
+.uploader .icon{font-size:42px;margin-bottom:10px}
+.uploader .ttl{font-size:18px;font-weight:700;margin-bottom:6px}
+.uploader .desc{font-size:13px;color:var(--muted)}
+.steps{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin-bottom:14px}
+.steps ol{margin:0;padding-left:22px}
+.steps li{padding:5px 0;font-size:14px}
+.steps li b{color:var(--accent)}
+.school-setup{display:grid;grid-template-columns:1fr 1fr;gap:14px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.school-setup label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px;font-weight:600}
+.school-setup input,.school-setup select{width:100%}
+.help-section{background:#fafbff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-bottom:14px}
+.help-section h3{margin:0 0 8px;color:var(--accent);font-size:14px}
+.help-list{margin:0;padding-left:20px;font-size:13px}
+.help-list li{padding:3px 0}
+.path-box{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;font-family:'Consolas','Monaco',monospace;font-size:12px}
+.path-box .arrow{color:var(--accent);margin:0 6px}
+.bg-pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent);margin-right:4px}
+.parse-status{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0;font-size:13px;display:none}
+.parse-status.show{display:block}
+.parse-status.error{border-color:#fecaca;background:#fef2f2;color:#991b1b}
+.parse-status.success{border-color:#bbf7d0;background:#f0fdf4;color:#166534}
+hr.soft{border:none;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:640px){
+  .tabs{flex-direction:column}
+  .tab{flex:none}
+  table{font-size:12px}
+  th,td{padding:6px 5px}
+  .school-setup{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ============== 시작 화면 (데이터 없을 때) ============== -->
+<div id="screen-welcome" class="welcome">
+  <h1>🎓 부산광역시 고입전형<br>환산점수 · 석차 계산기</h1>
+  <div class="lead" id="welcomeLead">2027학년도 고등학교 입학전형 기본 계획 기준 · 학교별 사용 가능</div>
+
+  <div class="notice info" style="text-align:left">🔒 <b>개인정보 안내</b> — 입력하신 학생 정보와 성적은 이 브라우저(로컬 저장소)에만 저장되며, 외부 서버로 전송되지 않습니다.</div>
+
+  <div class="steps">
+    <h3 style="margin-top:0;color:var(--accent)">🚀 사용 순서</h3>
+    <ol>
+      <li>아래에서 <b>학교 정보 · 자유학기제 형태</b>를 선택합니다</li>
+      <li>NEIS에서 <b>「교과 학습 발달 상황」 파일</b>을 받아 업로드합니다 (PDF 또는 Excel)</li>
+      <li>출결·자율·동아리·봉사 등 <b>비교과 점수</b>를 입력합니다</li>
+      <li>학생별 환산점수와 석차가 자동 계산됩니다</li>
+    </ol>
+  </div>
+
+  <div class="school-setup">
+    <div>
+      <label>학교 이름 (선택)</label>
+      <input type="text" id="setSchool" placeholder="예: 부산○○중학교">
+    </div>
+    <div>
+      <label>자유학기제 운영 형태 *</label>
+      <select id="setFreeSem">
+        <option value="1">1학년 1개 학기 자유학기제 운영교</option>
+        <option value="2">1학년 2개 학기 자유학기제 운영교</option>
+      </select>
+    </div>
+    <div style="grid-column:1 / -1">
+      <label>적용 학년도 *</label>
+      <select id="setApplyYear" style="width:auto" onchange="updateWelcomeLead()"></select>
+      <small class="note">봉사시간 기준 등 학년도별 기준이 함께 적용됩니다. 기준이 바뀌면 추후 목록에 새 학년도가 추가됩니다.</small>
+    </div>
+  </div>
+
+  <div class="uploader" id="uploader">
+    <div class="icon">📁</div>
+    <div class="ttl">NEIS 파일 업로드</div>
+    <div class="desc">파일을 끌어다 놓거나, 클릭해서 선택하세요<br><b>지원 형식</b>: PDF (.pdf) · 엑셀 (.xlsx)</div>
+    <input type="file" id="fileInput" accept=".pdf,.xlsx" style="display:none" multiple>
+  </div>
+  <div class="parse-status" id="parseStatus"></div>
+
+  <!-- 업로드 후 미리보기 / 확인 영역 -->
+  <div class="card" id="previewArea" style="display:none;text-align:left">
+    <h2 style="margin-top:0">📋 추출된 학생 명단 미리보기</h2>
+    <div class="kpi" id="previewKpi" style="margin-bottom:10px"></div>
+    <div style="max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:8px">
+      <table id="previewTable" style="font-size:12px">
+        <thead><tr><th>반</th><th>번호</th><th>이름</th><th>학기 데이터</th><th>총 과목 수</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" onclick="cancelPreview()">❌ 취소 (다시 업로드)</button>
+      <button class="btn primary" onclick="confirmAndProceed()">✅ 확인하고 성적 보기</button>
+    </div>
+  </div>
+
+  <div class="help-section">
+    <h3>📘 NEIS에서 파일 받는 방법</h3>
+    <div class="path-box">
+      <b>학급담임</b><span class="arrow">▸</span><b>학교생활기록부</b><span class="arrow">▸</span> 학생부 반영
+      <br>→ <b>학생부 항목별 조회</b><span class="arrow">▸</span><b>교과 학습 발달 상황</b><span class="arrow">▸</span> <b>PDF 또는 Excel로 저장</b>
+    </div>
+    <ul class="help-list">
+      <li>반드시 「학생부 반영」 작업을 먼저 수행해야 최신 성취도가 나옵니다</li>
+      <li>📄 <b>PDF</b>로 받으셔도 되고, 🟢 <b>Excel</b>이 파싱이 더 안정적입니다 (권장)</li>
+      <li>여러 반을 받으셨으면 한 번에 여러 파일을 업로드하실 수 있습니다</li>
+      <li>업로드된 데이터는 <b>이 브라우저에만 저장</b>되며 외부로 전송되지 않습니다</li>
+    </ul>
+  </div>
+
+  <div class="help-section">
+    <h3>🔒 개인정보 보호</h3>
+    <ul class="help-list">
+      <li>모든 데이터는 <b>사용자의 브라우저 안에서만</b> 처리됩니다</li>
+      <li>서버로 전송되지 않으며, 외부 인터넷 연결도 필요하지 않습니다 (PDF/Excel 라이브러리 최초 로드 시 제외)</li>
+      <li>데이터 삭제는 [데이터 관리] 탭의 「전체 초기화」 버튼으로 가능합니다</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============== 메인 화면 (데이터 있을 때) ============== -->
+<div id="screen-main" style="display:none">
+  <header>
+    <div>
+      <h1>🎓 부산 고입전형 환산점수 · 석차</h1>
+      <div class="sub" id="schoolInfo">학교 정보</div>
+    </div>
+    <div>
+      <button class="btn" onclick="addMoreFiles()">📁 파일 추가</button>
+      <button class="btn danger" onclick="resetAll()">🔄 전체 초기화</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('rank')">📊 석차표</button>
+    <button class="tab" onclick="switchTab('lookup')">🔍 개인 조회</button>
+    <button class="tab" onclick="switchTab('input')">✏️ 비교과 입력</button>
+    <button class="tab" onclick="switchTab('info')">ℹ️ 안내 / 도움말</button>
+  </div>
+
+  <!-- 석차표 -->
+  <div id="tab-rank" class="tab-content">
+    <div class="card">
+      <h2>📊 석차표</h2>
+      <div class="controls">
+        <div class="class-tabs" id="classFilter"></div>
+        <select id="rankYearMode" onchange="renderRank()">
+          <option value="auto">3학년: 대체학기 규정 적용</option>
+          <option value="exclude">3학년 제외 (현 시점 환산)</option>
+        </select>
+        <button class="btn" onclick="exportCsv()">📥 CSV로 내보내기</button>
+      </div>
+      <div class="kpi" id="rankKpi"></div>
+      <div style="overflow-x:auto">
+        <table id="rankTable">
+          <thead>
+            <tr>
+              <th>석차</th><th>반</th><th>번호</th><th>이름</th>
+              <th>교과<br>(240)</th><th>비교과<br>(60)</th>
+              <th>총점<br>(300)</th><th>석차백분율</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="legend">※ 동석차 처리: ① 비교과 총점 → ② 성취도별 환산점수 평균 순으로 우선순위<br>※ 「전체」 = 학년 통합 석차 / 반 선택 시 = 해당 반 내부 석차</div>
+    </div>
+  </div>
+
+  <!-- 개인 조회 -->
+  <div id="tab-lookup" class="tab-content" style="display:none">
+    <div class="card">
+      <h2>🔍 학생별 성적 조회</h2>
+      <div class="controls">
+        <input type="text" class="search" id="searchInput" placeholder="이름 또는 번호로 검색" oninput="renderLookup()">
+        <select id="studentSelect" onchange="selectStudent(this.value)"></select>
+      </div>
+      <div id="studentDetail"></div>
+    </div>
+  </div>
+
+  <!-- 비교과 입력 -->
+  <div id="tab-input" class="tab-content" style="display:none">
+    <div class="card">
+      <h2>✏️ 비교과 점수 일괄 입력</h2>
+      <p class="muted">생기부에 없는 출결·자율활동·동아리활동·봉사활동 점수를 입력합니다. 기본값(만점 가까운 값)이 자동 적용되어 있습니다.</p>
+      <div class="controls">
+        <div class="class-tabs" id="inputClassFilter"></div>
+        <button class="btn primary" onclick="resetAllInputs()">기본값으로 초기화</button>
+        <button class="btn" onclick="downloadInputs()">💾 입력값 백업</button>
+        <label class="btn" style="margin:0;cursor:pointer">
+          📂 백업 불러오기
+          <input type="file" accept=".json" onchange="loadInputs(event)" style="display:none">
+        </label>
+      </div>
+      <div id="inputForm"></div>
+    </div>
+  </div>
+
+  <!-- 안내 / 도움말 -->
+  <div id="tab-info" class="tab-content" style="display:none">
+    <div class="card">
+      <h2 style="margin-top:0">ℹ️ 사용법 · 환산식 안내</h2>
+      <div class="sub" id="infoYearNote" style="margin-bottom:12px"></div>
+
+      <h3>📘 NEIS에서 파일 받는 방법</h3>
+      <div class="path-box">
+        <b>학급담임</b><span class="arrow">▸</span><b>학교생활기록부</b><span class="arrow">▸</span> 학생부 반영
+        <br>→ <b>학생부 항목별 조회</b><span class="arrow">▸</span><b>교과 학습 발달 상황</b><span class="arrow">▸</span> <b>PDF 또는 Excel로 저장</b>
+      </div>
+      <ul class="help-list">
+        <li>반드시 <b>학생부 반영</b>을 먼저 수행해야 최신 성취도가 반영됩니다</li>
+        <li>Excel(.xlsx)이 PDF보다 파싱이 안정적이라 권장됩니다</li>
+        <li>여러 반 파일을 동시에 업로드할 수 있습니다 (반은 파일 안의 정보로 자동 구분)</li>
+      </ul>
+
+      <hr class="soft">
+
+      <h3>📐 총점 구성 (300점 만점)</h3>
+      <div class="formula">총점 = 교과 240점 + 비교과 60점
+
+· 교과   80% (240점) — 기본점수 96 + 학기별 환산점 144
+· 비교과 20% (60점)
+   - 출결     21점 (7%)
+   - 자율활동 12점 (4%) · 학년당 4점 (기본 3 + 가감 -1/0/+1)
+   - 동아리   12점 (4%) · 학년당 4점 (기본 3 + 가감 -1/0/+1)
+   - 봉사활동 15점 (5%) · 학년당 5점 (시수점 4/3/2 + 가산 +1)
+       └ 5점까지 가능한 영역은 봉사활동뿐</div>
+
+      <h3>📐 교과 환산식</h3>
+      <div class="formula" id="formulaBox"></div>
+
+      <h3>📐 출결 환산표 (21점 만점)</h3>
+      <div class="formula">결석 0일 → 21점       9–10일 → 16점
+1–2일 → 20점         11–12일 → 15점
+3–4일 → 19점         13–14일 → 14점
+5–6일 → 18점         15–16일 → 13점
+7–8일 → 17점         17일 이상 → 12점
+
+· 3개 학년 결석·지각·조퇴·결과 횟수 합산
+· 미인정 지각/조퇴/결과 3회 = 결석 1일 (2회 이하 버림)
+· 질병결석 및 학교장 인정 결석은 제외</div>
+
+      <h3>📐 봉사활동 기준 시수</h3>
+      <div class="formula" id="bongsaFormula"></div>
+
+      <h3>📐 석차백분율</h3>
+      <div class="formula">석차백분율 = (석차 / 전체인원) × 100   (소수 셋째자리까지)
+※ 동석차 우선순위:
+  ① 비교과 총점이 높은 자
+  ② 성취도별 환산점수 평균이 높은 자
+  ③ (검정고시·전입생 등) 별도 규정 적용</div>
+
+      <hr class="soft">
+
+      <h3>⚙️ 데이터 관리</h3>
+      <div class="notice info">🔒 입력하신 학생 정보와 성적은 이 브라우저(로컬 저장소)에만 저장되며, 외부 서버로 전송되지 않습니다.</div>
+      <p style="font-size:13px;color:var(--muted)">모든 데이터는 브라우저 localStorage에 저장되어 있습니다. 다른 컴퓨터에서 사용하시려면 백업을 활용하세요.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" onclick="downloadInputs()">💾 비교과 입력값 백업</button>
+        <button class="btn" onclick="downloadAllData()">💾 전체 데이터 백업 (학생+비교과)</button>
+        <label class="btn" style="cursor:pointer;margin:0">
+          📂 전체 데이터 불러오기
+          <input type="file" accept=".json" onchange="loadAllData(event)" style="display:none">
+        </label>
+        <button class="btn danger" onclick="resetAll()">🔄 전체 초기화</button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ===== 학년도별 기준 설정 =====
+// 고입전형 기본 계획 기준이 바뀌면 이 객체에 새 연도만 추가하면 화면·계산 로직에 자동 반영됩니다.
+const YEAR_CONFIG = {
+  '2027': {
+    label: '2027학년도',
+    subtitle: '2027학년도 고등학교 입학전형 기본 계획 기준',
+    bongsaHours: 20,
+    bongsaTiers: [
+      { score:4, label:'20시간 이상' },
+      { score:3, label:'10~19시간' },
+      { score:2, label:'10시간 미만' },
+    ],
+  },
+  '2028': {
+    label: '2028학년도 이후',
+    subtitle: '2028학년도 이후 고등학교 입학전형 기본 계획 기준',
+    bongsaHours: 10,
+    bongsaTiers: [
+      { score:4, label:'10시간 이상' },
+      { score:3, label:'5~9시간' },
+      { score:2, label:'5시간 미만' },
+    ],
+  },
+};
+const DEFAULT_YEAR = '2027';
+function getYearConfig(){ return YEAR_CONFIG[STATE.applyYear] || YEAR_CONFIG[DEFAULT_YEAR]; }
+
+// ===== 글로벌 상태 =====
+const STORAGE_KEY = 'busan_gocip_v2_data';
+let STATE = loadState();
+
+function defaultState(){
+  return {
+    school: '',
+    freeSem: '1',          // '1' = 1학년 1개 학기, '2' = 1학년 2개 학기
+    applyYear: DEFAULT_YEAR, // YEAR_CONFIG 키 (적용 학년도 기준)
+    students: [],          // [{id, klass, no, name, grades: {Y1-S1:[...], ...}}]
+    extras: {},            // {id: {...}}
+  };
+}
+
+// 파싱 후 확인 대기 중인 학생 데이터
+let PENDING_STUDENTS = [];
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const s = JSON.parse(raw);
+    if(s.applyYear === undefined && s.bongsaYear !== undefined) s.applyYear = s.bongsaYear; // 이전 버전 데이터 이관
+    return {...defaultState(), ...s};
+  } catch(e) {
+    return defaultState();
+  }
+}
+function saveState(){
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(STATE)); }
+  catch(e){ console.warn('localStorage save failed', e); }
+}
+
+// ===== 환산점수 =====
+const GRADE_VAL = { A:5, B:4, C:3, D:2, E:1 };
+
+// 자유학기제 형태별 가중치
+function getWeights(freeSem){
+  if(freeSem === '2'){
+    // 1학년 2개 학기 자유학기 운영교: 2학년 57.6점(40%), 3학년 86.4점(60%)
+    return {
+      'Y1-S1': 0, 'Y1-S2': 0,
+      'Y2-S1': 28.8, 'Y2-S2': 28.8,
+      'Y3-S1': 43.2, 'Y3-S2': 43.2,
+    };
+  }
+  // 1학년 1개 학기 자유학기 운영교: 1학년 14.4점(1개 학기 100%), 2학년 57.6, 3학년 72
+  return {
+    'Y1-S1': 0,
+    'Y1-S2': 14.4,
+    'Y2-S1': 28.8, 'Y2-S2': 28.8,
+    'Y3-S1': 36.0, 'Y3-S2': 36.0,
+  };
+}
+
+function semesterRatio(grades){
+  const valid = (grades||[]).filter(g => GRADE_VAL[g.grade] !== undefined);
+  if(valid.length === 0) return null;
+  const sum = valid.reduce((a,g)=>a + GRADE_VAL[g.grade], 0);
+  return { ratio: sum / (valid.length * 5), count: valid.length, sum };
+}
+
+function calcAcademic(student, mode){
+  const w = getWeights(STATE.freeSem);
+  const g = student.grades || {};
+  const get = key => semesterRatio(g[key]);
+  let semData = {
+    'Y1-S2': get('Y1-S2'),
+    'Y2-S1': get('Y2-S1'),
+    'Y2-S2': get('Y2-S2'),
+    'Y3-S1': get('Y3-S1'),
+    'Y3-S2': get('Y3-S2'),
+  };
+  let note3 = '';
+  if(mode === 'auto'){
+    if(!semData['Y3-S1'] && semData['Y2-S1']){ semData['Y3-S1'] = semData['Y2-S1']; note3 += 'Y3-S1=Y2-S1대체 '; }
+    if(!semData['Y3-S2'] && semData['Y2-S2']){ semData['Y3-S2'] = semData['Y2-S2']; note3 += 'Y3-S2=Y2-S2대체 '; }
+  }
+  const base = 96;
+  let sumPart = 0;
+  const breakdown = {};
+  for(const k of ['Y1-S2','Y2-S1','Y2-S2','Y3-S1','Y3-S2']){
+    const weight = w[k] || 0;
+    const data = semData[k];
+    if(data && weight > 0){
+      const part = weight * data.ratio;
+      sumPart += part;
+      breakdown[k] = { ...data, weight, score: part };
+    } else {
+      breakdown[k] = { weight, ratio: null, count:0, sum:0, score:0, missing: true };
+    }
+  }
+  const total = Math.round((base + sumPart) * 1000) / 1000;
+  return { base, partial: Math.round(sumPart*1000)/1000, total, breakdown, note3 };
+}
+
+function attendanceScore(absDays){
+  if(absDays >= 17) return 12;
+  if(absDays >= 15) return 13;
+  if(absDays >= 13) return 14;
+  if(absDays >= 11) return 15;
+  if(absDays >= 9)  return 16;
+  if(absDays >= 7)  return 17;
+  if(absDays >= 5)  return 18;
+  if(absDays >= 3)  return 19;
+  if(absDays >= 1)  return 20;
+  return 21;
+}
+function effectiveAbsentDays(ex){
+  const unauth = (ex.late_count||0) + (ex.early_count||0) + (ex.cut_count||0);
+  return (ex.absent_days||0) + Math.floor(unauth/3);
+}
+function defaultExtra(){
+  return {
+    absent_days: 0, late_count: 0, early_count: 0, cut_count: 0,
+    jayul_base: {1:3,2:3,3:3}, jayul_bonus: {1:0,2:0,3:0},
+    donga_base: {1:3,2:3,3:3}, donga_bonus: {1:0,2:0,3:0},
+    bongsa_base: {1:4,2:4,3:4}, bongsa_bonus: {1:0,2:0,3:0},
+  };
+}
+function getExtra(id){
+  if(!STATE.extras[id]) STATE.extras[id] = defaultExtra();
+  const ex = STATE.extras[id];
+  // 결측 보강
+  const d = defaultExtra();
+  for(const k in d){
+    if(ex[k] === undefined) ex[k] = d[k];
+  }
+  return ex;
+}
+function calcExtras(id){
+  const ex = getExtra(id);
+  const absDays = effectiveAbsentDays(ex);
+  const att = attendanceScore(absDays);
+  const sumYears = (b, bn, mx) => {
+    let t = 0;
+    for(const y of [1,2,3]){
+      t += Math.max(0, Math.min(mx, (b[y]||0) + (bn[y]||0)));
+    }
+    return t;
+  };
+  const jayul  = sumYears(ex.jayul_base,  ex.jayul_bonus,  4);
+  const donga  = sumYears(ex.donga_base,  ex.donga_bonus,  4);
+  const bongsa = sumYears(ex.bongsa_base, ex.bongsa_bonus, 5);
+  return { absDays, att, jayul, donga, bongsa, total: att+jayul+donga+bongsa };
+}
+function calcStudent(student, mode){
+  const acad = calcAcademic(student, mode);
+  const extra = calcExtras(student.id);
+  const grand = Math.round((acad.total + extra.total) * 1000) / 1000;
+  let totalSum=0, totalCount=0;
+  for(const k of ['Y1-S2','Y2-S1','Y2-S2','Y3-S1','Y3-S2']){
+    const b = acad.breakdown[k];
+    if(b && !b.missing){ totalSum += b.sum; totalCount += b.count; }
+  }
+  return { id:student.id, klass:student.klass, no:student.no, name:student.name, acad, extra, total:grand, avgGradeVal: totalCount?totalSum/totalCount:0 };
+}
+function computeRanking(mode, classFilter){
+  let pool = STATE.students;
+  if(classFilter && classFilter !== 'all') pool = pool.filter(s=>s.klass===classFilter);
+  const results = pool.map(s => calcStudent(s, mode));
+  results.sort((a,b)=>{
+    if(b.total !== a.total) return b.total - a.total;
+    if(b.extra.total !== a.extra.total) return b.extra.total - a.extra.total;
+    return b.avgGradeVal - a.avgGradeVal;
+  });
+  let prev=null, prevRank=0;
+  results.forEach((r,i)=>{
+    const same = prev && prev.total===r.total && prev.extra.total===r.extra.total && prev.avgGradeVal===r.avgGradeVal;
+    r.rank = same ? prevRank : (i+1);
+    r.percentile = pool.length ? Math.round(r.rank / pool.length * 100 * 1000) / 1000 : 0;
+    prev = r; prevRank = r.rank;
+  });
+  return results;
+}
+
+// ===== 파일 파싱 =====
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+function isGradeLetter(s){ return ['A','B','C','D','E','P'].includes(s); }
+
+// PDF 파싱 — 표 셀이 병합된 NEIS 형식 처리
+// 핵심 전략:
+//   1. 각 페이지에서 헤더 위치 찾고, 컬럼 X 경계 자동 추출
+//   2. 학년/학기/번호/이름 anchor 항목 수집
+//   3. 학기 anchor를 (1→2) 패턴으로 그룹화 → 그룹마다 학년 추정
+//   4. 각 과목 데이터 행에 대해 가장 가까운 학기 anchor의 학년·학기 적용
+
+async function parsePdf(file){
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+  let allRows = [];
+  let cachedCols = null;
+  let detectedClass = null;
+  let prevNo = null, prevName = null;
+
+  for(let p=1; p<=pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    // 각 텍스트 항목 (위치 포함)
+    let items = tc.items.filter(it=>it.str && it.str.trim()).map(it=>({
+      x: it.transform[4], y: it.transform[5],
+      str: it.str, width: it.width || 0
+    }));
+    // 같은 줄 내 인접 항목 합치기 (간격 5px 미만)
+    items.sort((a,b)=> Math.abs(b.y - a.y) > 2.5 ? b.y - a.y : a.x - b.x);
+    const merged = [];
+    items.forEach(it=>{
+      const last = merged[merged.length-1];
+      if(last && Math.abs(last.y - it.y) < 2.5 && (it.x - (last.x + last.width)) < 5){
+        last.str += it.str;
+        last.width = (it.x + it.width) - last.x;
+      } else {
+        merged.push({...it});
+      }
+    });
+    items = merged;
+
+    // 학급 감지 (3학년 N반)
+    if(!detectedClass){
+      for(const it of items){
+        const m = it.str.match(/(\d)\s*학년\s+(\d{1,2})\s*반/);
+        if(m){ detectedClass = `${m[1]}-${m[2]}`; break; }
+      }
+    }
+
+    // 헤더 찾기 + 컬럼 X 경계 추출
+    let headerY = null;
+    let cols = cachedCols;
+    if(!cols){
+      // 헤더 줄: y가 같은 줄에서 "번호" "성명" "학년" 등이 모두 등장
+      const lineMap = {};
+      items.forEach(it=>{
+        const key = Math.round(it.y);
+        if(!lineMap[key]) lineMap[key] = [];
+        // 같은 y±2
+        const k = Object.keys(lineMap).find(yk => Math.abs(parseInt(yk)-it.y) < 2.5);
+        if(k) lineMap[k].push(it);
+        else lineMap[key] = [it];
+      });
+      // 더 간단하게: 그냥 items에서 직접 검색
+      for(const it of items){
+        const clean = it.str.replace(/\s+/g,'');
+        if(clean === '번호'){
+          headerY = it.y;
+          break;
+        }
+      }
+      if(headerY !== null){
+        // 헤더 줄에 있는 모든 항목으로 컬럼 매핑
+        const headerItems = items.filter(it => Math.abs(it.y - headerY) < 5);
+        cols = mapHeaderToCols(headerItems);
+        if(cols && cols.length >= 4) cachedCols = cols;
+      }
+    } else {
+      // 컬럼은 캐시 사용. 헤더 y만 찾아서 데이터 영역 분리
+      for(const it of items){
+        const clean = it.str.replace(/\s+/g,'');
+        if(clean === '번호'){ headerY = it.y; break; }
+      }
+    }
+    if(!cols){ continue; }
+    if(headerY === null){
+      // 헤더가 없어도 caps 컬럼 알면 처리 가능 (잔여 학생 페이지)
+      headerY = Math.max(...items.map(i=>i.y)) + 10;
+    }
+
+    // 데이터 영역만 (y < headerY - 8, y > 30 — 페이지 푸터 제외)
+    const dataItems = items.filter(i => i.y < headerY - 8 && i.y > 30);
+
+    // anchor 추출
+    const colOf = x => {
+      for(const c of cols){ if(x >= c.xStart && x < c.xEnd) return c.key; }
+      return null;
+    };
+    const yearAnc = [], semAnc = [], noAnc = [], nameAnc = [];
+    const subjRows = [];
+    let gyoyangY = null;
+    dataItems.forEach(it=>{
+      const txt = it.str.replace(/\s+/g,'');
+      // 교양교과 영역 시작점
+      if(txt.includes('교양교과')){ if(gyoyangY === null || it.y > gyoyangY) gyoyangY = it.y; }
+      // 헤더 재출현 / 푸터
+      if(txt === '번호' || txt === '성명' || txt === '학년' || txt === '학기') return;
+      if(txt === '교과' || txt === '과목' || txt === '비고') return;
+      if(txt.includes('원점수') || txt.includes('성취도') || txt.includes('수강자수')) return;
+      if(/^\d+\/\d+$/.test(it.str.trim()) && it.y < 50) return;
+      if(txt.includes('학교생활기록부') || txt.includes('교과학습발달')) return;
+      if(/^\d{4}\.\d{2}\.\d{2}/.test(txt) || /^\d{4}-\d{2}-\d{2}/.test(txt)) return;
+      if(txt.startsWith('사용자명')) return;
+      // 학교명 패턴 (예: ○○중학교)
+      if(/^[가-힣]{2,}중학교$/.test(txt)) return;
+      // 이수시간/이수여부 헤더
+      if(txt === '이수시간' || txt === '이수여부') return;
+
+      const c = colOf(it.x);
+      const t = it.str.trim();
+      if(c === 'year' && /^[123]$/.test(t)) yearAnc.push({y:it.y, val:t});
+      else if(c === 'sem' && /^[12]$/.test(t)) semAnc.push({y:it.y, val:t});
+      else if(c === 'no' && /^\d+$/.test(t)) noAnc.push({y:it.y, val:t});
+      else if(c === 'name' && t.length >= 2 && !t.startsWith('성') && t !== '성명') nameAnc.push({y:it.y, val:t});
+      else if(c === 'subject' && t) subjRows.push(it);
+    });
+
+    // 교양교과 시작점 아래 영역은 모두 제외
+    let filterY = null;
+    if(gyoyangY !== null) filterY = gyoyangY;
+
+    yearAnc.sort((a,b)=>b.y - a.y);
+    semAnc.sort((a,b)=>b.y - a.y);
+    noAnc.sort((a,b)=>b.y - a.y);
+    nameAnc.sort((a,b)=>b.y - a.y);
+
+    // 학기 anchor 그룹화 (1→2 패턴마다 새 그룹)
+    const groups = [];
+    let prevSem = null;
+    for(const a of semAnc){
+      if(a.val === '1' && prevSem === '2') groups.push([]);
+      if(groups.length === 0) groups.push([]);
+      groups[groups.length-1].push(a);
+      prevSem = a.val;
+    }
+    // 학년 매핑: 학년 anchor → 가장 가까운 학기 anchor → 그 그룹의 학년
+    const groupYear = {};
+    for(const ya of yearAnc){
+      if(semAnc.length === 0) continue;
+      const closest = semAnc.reduce((b,a)=> Math.abs(a.y-ya.y) < Math.abs(b.y-ya.y) ? a : b);
+      for(let gi=0; gi<groups.length; gi++){
+        if(groups[gi].includes(closest)){ groupYear[gi] = ya.val; break; }
+      }
+    }
+    // 학년 anchor 부족 시 보간
+    for(let gi=0; gi<groups.length; gi++){
+      if(groupYear[gi] !== undefined) continue;
+      if(gi>0 && groupYear[gi-1] !== undefined) groupYear[gi] = String(parseInt(groupYear[gi-1])+1);
+      else if(gi+1<groups.length && groupYear[gi+1] !== undefined) groupYear[gi] = String(parseInt(groupYear[gi+1])-1);
+    }
+    // 학기 anchor → (year, sem) lookup
+    const semLookup = new Map();
+    groups.forEach((g, gi)=>{
+      g.forEach(a => semLookup.set(a, {year: groupYear[gi] || '?', sem: a.val}));
+    });
+
+    // 각 과목 데이터 행 처리
+    for(const sr of subjRows){
+      const y = sr.y;
+      if(filterY !== null && y >= filterY) continue;
+      // 같은 줄(±2.5)에 있는 다른 셀들
+      const same = dataItems.filter(i => Math.abs(i.y - y) < 2.5);
+      let rawavg = '', grade = '', group = '', note = '';
+      for(const i of same){
+        const c = colOf(i.x);
+        if(c === 'rawavg') rawavg = (rawavg ? rawavg+' ' : '') + i.str;
+        else if(c === 'grade') grade = (grade ? grade+' ' : '') + i.str;
+        else if(c === 'group') group = i.str;
+        else if(c === 'note') note = i.str;
+      }
+
+      // 가장 가까운 학기 anchor
+      let year='?', sem='?';
+      if(semAnc.length > 0){
+        const closest = semAnc.reduce((b,a)=> Math.abs(a.y-y) < Math.abs(b.y-y) ? a : b);
+        const m = semLookup.get(closest);
+        if(m){ year = m.year; sem = m.sem; }
+      }
+      // 번호/이름: 가장 가까운 + forward-fill
+      let no = noAnc.length ? noAnc.reduce((b,a)=> Math.abs(a.y-y) < Math.abs(b.y-y) ? a : b).val : null;
+      let name = nameAnc.length ? nameAnc.reduce((b,a)=> Math.abs(a.y-y) < Math.abs(b.y-y) ? a : b).val : null;
+      if(!no) no = prevNo;
+      if(!name) name = prevName;
+      if(no) prevNo = no;
+      if(name) prevName = name;
+
+      if(!no || !name) continue;
+      if(year === '?' || sem === '?') continue;
+
+      // raw/avg, grade 파싱
+      let raw = null, avg = null;
+      const ra = rawavg.replace(/\s+/g,'');
+      const m = ra.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+      if(m){ raw = parseFloat(m[1]); avg = parseFloat(m[2]); }
+      let gradeStr = grade.replace(/\s+/g,'');
+      if(!gradeStr && isGradeLetter(ra)){ gradeStr = ra; raw = avg = null; }
+      const gm = gradeStr.match(/^([A-EP])(?:\((\d+)\))?$/);
+      const gradeLetter = gm ? gm[1] : (isGradeLetter(gradeStr) ? gradeStr : '');
+
+      // 의미 없는 행(교과 헤더 등) 거르기
+      if(!sr.str || sr.str === '과 목' || sr.str === '과목') continue;
+
+      allRows.push({
+        no, name, year, sem,
+        group: group||'', subject: sr.str,
+        raw, avg, grade: gradeLetter, note: note||''
+      });
+    }
+  }
+  if(allRows.length === 0){
+    throw new Error('PDF에서 학생 성적 데이터를 찾지 못했습니다. NEIS 「교과 학습 발달 상황」 파일이 맞는지 확인해 주세요.');
+  }
+  return {rows: allRows, detectedClass};
+}
+
+function mapHeaderToCols(headerItems){
+  const keywords = [
+    {kw:'번호',  key:'no'},
+    {kw:'성명',  key:'name'},
+    {kw:'학년',  key:'year'},
+    {kw:'학기',  key:'sem'},
+    {kw:'교과',  key:'group'},
+    {kw:'과목',  key:'subject'},
+    {kw:'원점수', key:'rawavg'},
+    {kw:'성취도', key:'grade'},
+    {kw:'비고',  key:'note'},
+  ];
+  const cols = [];
+  headerItems.forEach(it=>{
+    const clean = it.str.replace(/\s+/g,'');
+    for(const {kw, key} of keywords){
+      if(clean.includes(kw) && !cols.find(c=>c.key===key)){
+        cols.push({key, x: it.x});
+        break;
+      }
+    }
+  });
+  cols.sort((a,b)=>a.x - b.x);
+  cols.forEach((c,i)=>{
+    c.xStart = c.x - 12;
+    c.xEnd = (i+1 < cols.length) ? cols[i+1].x - 12 : 99999;
+  });
+  return cols;
+}
+
+// XLSX 파싱
+async function parseXlsx(file){
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:''});
+
+  // 학급 감지 (3학년 N반 패턴)
+  let detectedClass = null;
+  for(const r of rows){
+    const txt = r.map(c=>String(c||'')).join(' ');
+    const m = txt.match(/(\d)\s*학년\s+(\d{1,2})\s*반/);
+    if(m){ detectedClass = `${m[1]}-${m[2]}`; break; }
+  }
+
+  // 헤더 행 찾기
+  let headerIdx = -1, columnMap = null;
+  for(let i=0; i<rows.length; i++){
+    const r = rows[i].map(c => String(c).replace(/\s+/g,''));
+    const text = r.join('|');
+    if(text.includes('번호') && text.includes('성명') && text.includes('학년') && text.includes('학기')){
+      headerIdx = i;
+      columnMap = {};
+      r.forEach((c,j)=>{
+        if(c === '번호') columnMap.no = j;
+        else if(c === '성명') columnMap.name = j;
+        else if(c === '학년') columnMap.year = j;
+        else if(c === '학기') columnMap.sem = j;
+        else if(c === '교과') columnMap.group = j;
+        else if(c === '과목') columnMap.subject = j;
+        else if(c === '원점수/과목평균') columnMap.rawavg = j;
+        else if(c.startsWith('성취도')) columnMap.grade = j;
+        else if(c === '비고') columnMap.note = j;
+      });
+      break;
+    }
+  }
+  if(headerIdx < 0 || !columnMap){
+    throw new Error('Excel에서 헤더 행을 찾지 못했습니다. NEIS 「교과 학습 발달 상황」 파일이 맞는지 확인해 주세요.');
+  }
+
+  const out = [];
+  let current = {no:null, name:null, year:null, sem:null};
+  let inGyoyang = false;
+  for(let i=headerIdx+1; i<rows.length; i++){
+    const r = rows[i];
+    const allText = r.map(c=>String(c||'')).join('').replace(/\s+/g,'');
+    if(allText.includes('교양교과')){ inGyoyang = true; continue; }
+    if(inGyoyang) continue;
+    if(allText.includes('번호') && allText.includes('성명') && allText.includes('학년')) continue;
+
+    const get = k => columnMap[k] !== undefined ? String(r[columnMap[k]] || '').trim() : '';
+    const noV = get('no'); if(noV && /^\d+$/.test(noV)) current.no = noV;
+    const nameV = get('name'); if(nameV && nameV !== '성명' && nameV !== '성  명') current.name = nameV;
+    const yearV = get('year'); if(/^[123]$/.test(yearV)) current.year = yearV;
+    const semV = get('sem'); if(/^[12]$/.test(semV)) current.sem = semV;
+
+    const subject = get('subject');
+    const group = get('group');
+    if(!subject && !group) continue;
+    if(!current.no || !current.name) continue;
+
+    let raw = null, avg = null;
+    const ra = get('rawavg');
+    const m = ra.match(/^(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if(m){ raw = parseFloat(m[1]); avg = parseFloat(m[2]); }
+    let gradeStr = get('grade');
+    if(!gradeStr && isGradeLetter(ra)) gradeStr = ra;
+    const gm = gradeStr.match(/^([A-EP])(?:\((\d+)\))?$/);
+    const grade = gm ? gm[1] : (isGradeLetter(gradeStr) ? gradeStr : '');
+    out.push({
+      no: current.no, name: current.name, year: current.year, sem: current.sem,
+      group, subject, raw, avg, grade, note: get('note')
+    });
+  }
+  return {rows: out, detectedClass};
+}
+
+// 파싱된 row[] → 학생 구조로 변환 (PENDING_STUDENTS에 저장)
+function buildStudentsFromRows(parsedRows, klass){
+  const byNo = {};
+  parsedRows.forEach(r=>{
+    if(!r.no || !r.name) return;
+    const key = r.no;
+    if(!byNo[key]) byNo[key] = {klass, no:r.no, name:r.name, grades:{}};
+    const ys = `Y${r.year}-S${r.sem}`;
+    if(!byNo[key].grades[ys]) byNo[key].grades[ys] = [];
+    byNo[key].grades[ys].push({
+      group:r.group, subject:r.subject, raw:r.raw, avg:r.avg, grade:r.grade,
+      section:'academic', note:r.note||''
+    });
+  });
+  return Object.values(byNo).map(s => ({...s, id: `${s.klass}_${s.no}`}));
+}
+
+function extractClassFromName(name){
+  if(!name) return null;
+  const m = name.match(/(\d)\s*[-_학년]\s*(\d{1,2})\s*반?/);
+  if(m) return `${m[1]}-${m[2]}`;
+  return null;
+}
+
+// ===== 파일 업로드 처리 =====
+async function handleFiles(files){
+  if(!files || files.length === 0) return;
+  const schoolInput = document.getElementById('setSchool');
+  if(schoolInput){
+    STATE.school = schoolInput.value.trim();
+    STATE.freeSem = document.getElementById('setFreeSem').value;
+    STATE.applyYear = document.getElementById('setApplyYear').value;
+  }
+  const status = document.getElementById('parseStatus');
+  status.className = 'parse-status show';
+  status.textContent = '📂 파일 분석 중…';
+
+  const newStudents = [];
+  const errors = [];
+  const fileSummaries = [];
+
+  for(const file of files){
+    try{
+      const lower = file.name.toLowerCase();
+      let result;
+      if(lower.endsWith('.pdf')){
+        result = await parsePdf(file);
+      } else if(lower.endsWith('.xlsx') || lower.endsWith('.xls')){
+        result = await parseXlsx(file);
+      } else {
+        throw new Error('지원하지 않는 파일 형식입니다 (PDF 또는 XLSX만)');
+      }
+      // 학급 결정: PDF/XLSX 내부에서 감지된 것 > 파일명 패턴 > "미지정"
+      const klass = result.detectedClass || extractClassFromName(file.name) || '미지정';
+      const built = buildStudentsFromRows(result.rows, klass);
+      newStudents.push(...built);
+      fileSummaries.push(`${file.name} → ${klass}반 (${built.length}명)`);
+    }catch(err){
+      errors.push(`${file.name}: ${err.message}`);
+    }
+  }
+
+  const parseHelpBlock = `
+    <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #fecaca">
+      <b>📘 NEIS 다운로드 경로 확인</b>
+      <div class="path-box" style="margin:6px 0">
+        <b>학급담임</b><span class="arrow">▸</span><b>학교생활기록부</b><span class="arrow">▸</span> 학생부 반영
+        <br>→ <b>학생부 항목별 조회</b><span class="arrow">▸</span><b>교과 학습 발달 상황</b><span class="arrow">▸</span> <b>PDF 또는 Excel로 저장</b>
+      </div>
+      학교마다 양식이 조금씩 달라 파싱이 되지 않을 수 있습니다. 이 경우 <b>[✏️ 비교과 입력]</b> 탭에서 해당 항목을 수동으로 입력해 주세요.
+    </div>`;
+  if(newStudents.length === 0){
+    status.className = 'parse-status show error';
+    status.innerHTML = `❌ 분석 실패<br>${errors.join('<br>')}${parseHelpBlock}`;
+    return;
+  }
+  status.className = 'parse-status show success';
+  let msg = `✅ 분석 완료: 총 ${newStudents.length}명 추출<br>${fileSummaries.join('<br>')}`;
+  if(errors.length > 0) msg += `<br><span style="color:var(--bad)">⚠️ 일부 오류: ${errors.join('; ')}</span>${parseHelpBlock}`;
+  status.innerHTML = msg;
+
+  // PENDING에 누적
+  PENDING_STUDENTS = PENDING_STUDENTS.concat(newStudents);
+  // 같은 id는 중복 제거 (나중 것 우선)
+  const seen = new Set();
+  PENDING_STUDENTS = PENDING_STUDENTS.reverse().filter(s => {
+    if(seen.has(s.id)) return false;
+    seen.add(s.id); return true;
+  }).reverse();
+
+  renderPreview();
+}
+
+function renderPreview(){
+  if(PENDING_STUDENTS.length === 0){
+    document.getElementById('previewArea').style.display = 'none';
+    return;
+  }
+  document.getElementById('previewArea').style.display = 'block';
+  // KPI
+  const classes = [...new Set(PENDING_STUDENTS.map(s=>s.klass))].sort();
+  const tbody = document.querySelector('#previewTable tbody');
+  tbody.innerHTML = '';
+  PENDING_STUDENTS.sort((a,b)=> a.klass.localeCompare(b.klass) || parseInt(a.no)-parseInt(b.no))
+    .forEach(s=>{
+      const sems = Object.keys(s.grades).sort().join(', ');
+      const totalSubjects = Object.values(s.grades).reduce((a,arr)=>a+arr.length, 0);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td><span class="klass-badge">${s.klass}</span></td><td>${s.no}</td><td class="name-cell">${escapeHtml(s.name)}</td><td><small>${sems}</small></td><td>${totalSubjects}</td>`;
+      tbody.appendChild(tr);
+    });
+  document.getElementById('previewKpi').innerHTML = `
+    <div class="item"><div class="label">반 수</div><div class="value">${classes.length}<span class="unit">개 (${classes.join(', ')})</span></div></div>
+    <div class="item"><div class="label">학생 수</div><div class="value">${PENDING_STUDENTS.length}<span class="unit">명</span></div></div>
+  `;
+}
+
+function confirmAndProceed(){
+  // PENDING → STATE.students 병합 (같은 id는 덮어쓰기)
+  PENDING_STUDENTS.forEach(s=>{
+    const idx = STATE.students.findIndex(x => x.id === s.id);
+    if(idx >= 0) STATE.students[idx] = s;
+    else STATE.students.push(s);
+  });
+  PENDING_STUDENTS = [];
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('parseStatus').className = 'parse-status';
+  document.getElementById('fileInput').value = '';
+  saveState();
+  showMainScreen();
+}
+
+function cancelPreview(){
+  PENDING_STUDENTS = [];
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('parseStatus').className = 'parse-status';
+  document.getElementById('fileInput').value = '';
+}
+
+function addMoreFiles(){
+  // 메인 화면 → welcome으로 돌아가서 추가 업로드
+  showWelcomeScreen();
+}
+
+// ===== 화면 전환 =====
+function showMainScreen(){
+  document.getElementById('screen-welcome').style.display = 'none';
+  document.getElementById('screen-main').style.display = 'block';
+  updateSchoolInfo();
+  renderClassFilter();
+  renderInputClassFilter();
+  renderRank();
+  renderLookup();
+  renderInputForm();
+  renderFormulaBox();
+}
+function showWelcomeScreen(){
+  document.getElementById('screen-welcome').style.display = 'block';
+  document.getElementById('screen-main').style.display = 'none';
+  document.getElementById('setSchool').value = STATE.school || '';
+  document.getElementById('setFreeSem').value = STATE.freeSem || '1';
+  populateYearSelect();
+  document.getElementById('setApplyYear').value = STATE.applyYear || DEFAULT_YEAR;
+  updateWelcomeLead();
+  // 기존 학생이 있으면 안내
+  if(STATE.students && STATE.students.length > 0){
+    const status = document.getElementById('parseStatus');
+    status.className = 'parse-status show';
+    status.innerHTML = `ℹ️ 현재 ${STATE.students.length}명의 데이터가 저장되어 있습니다. 파일을 추가하면 누적됩니다.`;
+  }
+}
+
+function updateSchoolInfo(){
+  const classes = [...new Set(STATE.students.map(s=>s.klass))].sort();
+  const cfg = getYearConfig();
+  let info = '';
+  if(STATE.school) info += `🏫 ${STATE.school} · `;
+  info += `${classes.length}개 반 · 총 ${STATE.students.length}명 · `;
+  info += STATE.freeSem === '1' ? '1학년 1개 학기 자유학기' : '1학년 2개 학기 자유학기';
+  info += ` · ${cfg.label} 기준 (봉사 연 ${cfg.bongsaHours}시간)`;
+  document.getElementById('schoolInfo').textContent = info;
+}
+
+function populateYearSelect(){
+  const sel = document.getElementById('setApplyYear');
+  if(!sel) return;
+  sel.innerHTML = Object.entries(YEAR_CONFIG).map(([yr,cfg])=>
+    `<option value="${yr}">${cfg.label} 고입 (학년당 ${cfg.bongsaHours}시간)</option>`).join('');
+}
+
+function updateWelcomeLead(){
+  const sel = document.getElementById('setApplyYear');
+  const yr = (sel && sel.value) || STATE.applyYear || DEFAULT_YEAR;
+  const cfg = YEAR_CONFIG[yr] || YEAR_CONFIG[DEFAULT_YEAR];
+  const lead = document.getElementById('welcomeLead');
+  if(lead) lead.textContent = `${cfg.subtitle} · 학교별 사용 가능`;
+}
+
+function resetAll(){
+  if(!confirm('⚠️ 모든 학생 데이터와 비교과 입력값을 삭제합니다. 진행할까요?')) return;
+  STATE = defaultState();
+  saveState();
+  showWelcomeScreen();
+  document.getElementById('parseStatus').className = 'parse-status';
+}
+
+// ===== 렌더링: 석차표 =====
+let currentClassFilter = 'all';
+let currentInputClassFilter = null;
+
+function renderClassFilter(){
+  const el = document.getElementById('classFilter');
+  const classes = [...new Set(STATE.students.map(s=>s.klass))].sort();
+  let h = `<button class="${currentClassFilter==='all'?'active':''}" onclick="setClassFilter('all')">전체</button>`;
+  classes.forEach(c => {
+    h += `<button class="${currentClassFilter===c?'active':''}" onclick="setClassFilter('${c}')">${c}</button>`;
+  });
+  el.innerHTML = h;
+}
+function setClassFilter(c){ currentClassFilter = c; renderClassFilter(); renderRank(); }
+
+function renderRank(){
+  const mode = document.getElementById('rankYearMode').value;
+  const data = computeRanking(mode, currentClassFilter);
+  const tb = document.querySelector('#rankTable tbody');
+  tb.innerHTML = '';
+  data.forEach(r => {
+    const tr = document.createElement('tr');
+    const rankCls = r.rank===1?'r1':r.rank===2?'r2':r.rank===3?'r3':'';
+    tr.innerHTML = `
+      <td><span class="rank-badge ${rankCls}">${r.rank}</span></td>
+      <td><span class="klass-badge">${r.klass}</span></td>
+      <td>${r.no}</td>
+      <td class="name-cell">${escapeHtml(r.name)}</td>
+      <td>${r.acad.total.toFixed(3)}</td>
+      <td>${r.extra.total}</td>
+      <td><b>${r.total.toFixed(3)}</b></td>
+      <td>${r.percentile.toFixed(2)}%</td>
+    `;
+    tr.style.cursor='pointer';
+    tr.onclick = ()=>{ switchTab('lookup'); selectStudent(r.id); };
+    tb.appendChild(tr);
+  });
+  if(data.length === 0){
+    document.getElementById('rankKpi').innerHTML = '<div class="item">데이터 없음</div>';
+    return;
+  }
+  const max = data[0]; const min = data[data.length-1];
+  const avg = data.reduce((a,r)=>a+r.total,0)/data.length;
+  const scope = currentClassFilter==='all' ? '전체' : currentClassFilter;
+  document.getElementById('rankKpi').innerHTML = `
+    <div class="item"><div class="label">${scope} 인원</div><div class="value">${data.length}<span class="unit">명</span></div></div>
+    <div class="item"><div class="label">최고 총점</div><div class="value">${max.total.toFixed(2)}<span class="unit">/ 300</span></div></div>
+    <div class="item"><div class="label">평균 총점</div><div class="value">${avg.toFixed(2)}<span class="unit">/ 300</span></div></div>
+    <div class="item"><div class="label">최저 총점</div><div class="value">${min.total.toFixed(2)}<span class="unit">/ 300</span></div></div>
+  `;
+}
+
+function exportCsv(){
+  const mode = document.getElementById('rankYearMode').value;
+  const data = computeRanking(mode, currentClassFilter);
+  let csv = '﻿석차,반,번호,이름,교과(240),비교과(60),총점(300),석차백분율(%)\n';
+  data.forEach(r => {
+    csv += `${r.rank},${r.klass},${r.no},${r.name},${r.acad.total},${r.extra.total},${r.total},${r.percentile}\n`;
+  });
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const scope = currentClassFilter==='all' ? '전체' : currentClassFilter;
+  a.download = `석차표_${STATE.school || '학교'}_${scope}.csv`;
+  a.click();
+}
+
+// ===== 개인 조회 =====
+function renderLookup(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const sel = document.getElementById('studentSelect');
+  sel.innerHTML = '<option value="">학생 선택…</option>';
+  STATE.students.forEach(s=>{
+    if(!q || s.name.toLowerCase().includes(q) || s.no === q || s.klass.includes(q)){
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = `${s.klass} ${s.no}번 · ${s.name}`;
+      sel.appendChild(opt);
+    }
+  });
+  if(sel.options.length === 2) sel.selectedIndex = 1;
+}
+function selectStudent(id){
+  if(!id){ document.getElementById('studentDetail').innerHTML=''; return; }
+  document.getElementById('studentSelect').value = id;
+  const student = STATE.students.find(s=>s.id===id);
+  if(!student) return;
+  const mode = document.getElementById('rankYearMode').value;
+  const r = calcStudent(student, mode);
+  const myClass = computeRanking(mode, student.klass).find(x=>x.id===id);
+  const allRank = computeRanking(mode, 'all').find(x=>x.id===id);
+
+  const w = getWeights(STATE.freeSem);
+  const segLabels = {
+    'Y1-S2': `1학년 2학기 (${w['Y1-S2']}점)`,
+    'Y2-S1': `2학년 1학기 (${w['Y2-S1']}점)`,
+    'Y2-S2': `2학년 2학기 (${w['Y2-S2']}점)`,
+    'Y3-S1': `3학년 1학기 (${w['Y3-S1']}점)`,
+    'Y3-S2': `3학년 2학기 (${w['Y3-S2']}점)`,
+  };
+
+  let h = `
+    <div class="kpi" style="margin-top:14px">
+      <div class="item"><div class="label">반 내 석차 (${student.klass})</div><div class="value">${myClass.rank}<span class="unit">/ ${computeRanking(mode, student.klass).length}</span></div></div>
+      <div class="item"><div class="label">전체 통합 석차</div><div class="value">${allRank.rank}<span class="unit">/ ${STATE.students.length}</span></div></div>
+      <div class="item"><div class="label">전체 백분율</div><div class="value">${allRank.percentile.toFixed(2)}<span class="unit">%</span></div></div>
+      <div class="item"><div class="label">총점</div><div class="value">${r.total.toFixed(3)}<span class="unit">/ 300</span></div></div>
+      <div class="item"><div class="label">교과</div><div class="value">${r.acad.total.toFixed(3)}<span class="unit">/ 240</span></div></div>
+      <div class="item"><div class="label">비교과</div><div class="value">${r.extra.total}<span class="unit">/ 60</span></div></div>
+    </div>
+
+    <div class="flex" style="margin-top:14px">
+      <div>
+        <h3>📚 교과 환산점 (240점 만점)</h3>
+        <div class="detail-line"><span class="lbl">기본점수</span><span class="val">96.000</span></div>
+  `;
+  for(const k in segLabels){
+    if(w[k] === 0) continue;
+    const b = r.acad.breakdown[k];
+    if(b.missing || !b.count){
+      h += `<div class="detail-line"><span class="lbl">${segLabels[k]}</span><span class="val" style="color:var(--muted)">— (성적 없음)</span></div>`;
+    } else {
+      h += `<div class="detail-line"><span class="lbl">${segLabels[k]} · ${b.count}과목 · ${b.sum}/${b.count*5}</span><span class="val">${b.score.toFixed(3)}</span></div>`;
+    }
+  }
+  h += `
+        <div class="detail-line" style="border-bottom:2px solid var(--accent)"><span class="lbl"><b>교과 합계</b></span><span class="val" style="color:var(--accent)">${r.acad.total.toFixed(3)}</span></div>
+        ${r.acad.note3 ? '<small class="note">※ '+r.acad.note3+'(대체학기 규정 적용)</small>' : ''}
+      </div>
+
+      <div>
+        <h3>🎯 비교과 점수 (60점 만점)</h3>
+        <div class="detail-line"><span class="lbl">출결 (결석 ${r.extra.absDays}일 환산)</span><span class="val">${r.extra.att} / 21</span></div>
+        <div class="detail-line"><span class="lbl">자율활동</span><span class="val">${r.extra.jayul} / 12</span></div>
+        <div class="detail-line"><span class="lbl">동아리활동</span><span class="val">${r.extra.donga} / 12</span></div>
+        <div class="detail-line"><span class="lbl">봉사활동</span><span class="val">${r.extra.bongsa} / 15</span></div>
+        <div class="detail-line" style="border-bottom:2px solid var(--accent)"><span class="lbl"><b>비교과 합계</b></span><span class="val" style="color:var(--accent)">${r.extra.total} / 60</span></div>
+      </div>
+    </div>
+
+    <h3>📖 학기별 성취도 상세</h3>
+  `;
+  for(const ys of ['Y1-S1','Y1-S2','Y2-S1','Y2-S2','Y3-S1','Y3-S2']){
+    const list = student.grades[ys];
+    if(!list || list.length===0) continue;
+    const sem = semesterRatio(list);
+    h += `<div class="semester-box"><h3>${ys.replace('Y','').replace('-S','학년 ')}학기${sem?` · 환산비 ${(sem.ratio*100).toFixed(1)}% (${sem.sum}/${sem.count*5})`:' · 자유학기 (P)'}</h3>`;
+    h += '<table class="subject-table"><tr><th>교과</th><th>과목</th><th>원점수/평균</th><th>성취도</th><th>비고</th></tr>';
+    list.forEach(s=>{
+      const rawTxt = (s.raw !== null && s.avg !== null) ? `${s.raw}/${s.avg}` : '-';
+      h += `<tr><td>${escapeHtml(s.group)}</td><td>${escapeHtml(s.subject)}</td><td>${rawTxt}</td><td><span class="tag ${s.grade}">${s.grade}</span></td><td><small class="note">${escapeHtml(s.note||'')}</small></td></tr>`;
+    });
+    h += '</table></div>';
+  }
+  document.getElementById('studentDetail').innerHTML = h;
+}
+
+// ===== 비교과 입력 =====
+function renderInputClassFilter(){
+  const el = document.getElementById('inputClassFilter');
+  const classes = [...new Set(STATE.students.map(s=>s.klass))].sort();
+  if(!currentInputClassFilter || !classes.includes(currentInputClassFilter)){
+    currentInputClassFilter = classes[0] || null;
+  }
+  let h = '';
+  classes.forEach(c => {
+    h += `<button class="${currentInputClassFilter===c?'active':''}" onclick="setInputClassFilter('${c}')">${c}</button>`;
+  });
+  el.innerHTML = h;
+}
+function setInputClassFilter(c){ currentInputClassFilter = c; renderInputClassFilter(); renderInputForm(); }
+
+function renderInputForm(){
+  const form = document.getElementById('inputForm');
+  if(!currentInputClassFilter){ form.innerHTML = ''; return; }
+  const pool = STATE.students.filter(s=>s.klass===currentInputClassFilter);
+  let h = '';
+  const bonusOpts = sel => `
+    <option value="-1" ${sel===-1?'selected':''}>-1 (감점)</option>
+    <option value="0"  ${sel===0?'selected':''}>0 (없음)</option>
+    <option value="1"  ${sel===1?'selected':''}>+1 (가산)</option>
+  `;
+  const bongsaTiers = getYearConfig().bongsaTiers;
+  const bongsaBaseOpts = sel => bongsaTiers.map(t=>
+    `<option value="${t.score}" ${sel===t.score?'selected':''}>${t.score}점 (${t.label})</option>`).join('');
+  const bongsaBonusOpts = sel => `
+    <option value="0" ${sel===0?'selected':''}>0 (없음)</option>
+    <option value="1" ${sel===1?'selected':''}>+1 (교내표창)</option>
+  `;
+  const subtot = (b,bn,mx,y) => Math.max(0, Math.min(mx, (b[y]||0)+(bn[y]||0)));
+
+  pool.forEach(s=>{
+    const ex = getExtra(s.id);
+    const calc = calcExtras(s.id);
+    h += `<div class="year-grp">
+      <h4>${s.klass} ${s.no}번 · ${escapeHtml(s.name)} <span style="color:var(--muted);font-weight:400;font-size:11px">(현재 비교과 합계 ${calc.total}/60)</span></h4>
+      <div class="flex" style="gap:18px">
+        <div style="min-width:260px">
+          <div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px">📅 출결 (현재 ${calc.att}/21)</div>
+          <div class="row"><label>결석 일수 (질병·인정 제외)</label><input type="number" min="0" value="${ex.absent_days}" onchange="updateEx('${s.id}','absent_days',this.value)"></div>
+          <div class="row"><label>미인정 지각 횟수</label><input type="number" min="0" value="${ex.late_count}" onchange="updateEx('${s.id}','late_count',this.value)"></div>
+          <div class="row"><label>미인정 조퇴 횟수</label><input type="number" min="0" value="${ex.early_count}" onchange="updateEx('${s.id}','early_count',this.value)"></div>
+          <div class="row"><label>미인정 결과 횟수</label><input type="number" min="0" value="${ex.cut_count}" onchange="updateEx('${s.id}','cut_count',this.value)"></div>
+        </div>
+        <div style="min-width:340px">
+          <div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px">🎯 자율활동 (현재 ${calc.jayul}/12)</div>
+          ${[1,2,3].map(y=>`
+            <div class="row" style="gap:4px;font-size:12px">
+              <label style="flex:0 0 38px">${y}학년</label>
+              <span class="muted">기본</span>
+              <input type="number" min="0" max="3" value="${ex.jayul_base[y]}" style="width:55px" onchange="updateExSub('${s.id}','jayul_base',${y},this.value)">
+              <span class="muted">가감</span>
+              <select onchange="updateExSub('${s.id}','jayul_bonus',${y},this.value)">${bonusOpts(ex.jayul_bonus[y])}</select>
+              <span style="margin-left:auto;font-weight:600;color:var(--accent)">= ${subtot(ex.jayul_base, ex.jayul_bonus, 4, y)}점</span>
+            </div>`).join('')}
+        </div>
+        <div style="min-width:340px">
+          <div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px">🎨 동아리활동 (현재 ${calc.donga}/12)</div>
+          ${[1,2,3].map(y=>`
+            <div class="row" style="gap:4px;font-size:12px">
+              <label style="flex:0 0 38px">${y}학년</label>
+              <span class="muted">기본</span>
+              <input type="number" min="0" max="3" value="${ex.donga_base[y]}" style="width:55px" onchange="updateExSub('${s.id}','donga_base',${y},this.value)">
+              <span class="muted">가감</span>
+              <select onchange="updateExSub('${s.id}','donga_bonus',${y},this.value)">${bonusOpts(ex.donga_bonus[y])}</select>
+              <span style="margin-left:auto;font-weight:600;color:var(--accent)">= ${subtot(ex.donga_base, ex.donga_bonus, 4, y)}점</span>
+            </div>`).join('')}
+        </div>
+        <div style="min-width:380px">
+          <div style="font-size:12px;color:var(--accent);font-weight:600;margin-bottom:6px">🤝 봉사활동 (현재 ${calc.bongsa}/15)</div>
+          ${[1,2,3].map(y=>`
+            <div class="row" style="gap:4px;font-size:12px">
+              <label style="flex:0 0 38px">${y}학년</label>
+              <select onchange="updateExSub('${s.id}','bongsa_base',${y},this.value)">${bongsaBaseOpts(ex.bongsa_base[y])}</select>
+              <select onchange="updateExSub('${s.id}','bongsa_bonus',${y},this.value)">${bongsaBonusOpts(ex.bongsa_bonus[y])}</select>
+              <span style="margin-left:auto;font-weight:600;color:var(--accent)">= ${subtot(ex.bongsa_base, ex.bongsa_bonus, 5, y)}점</span>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>`;
+  });
+  form.innerHTML = h;
+}
+
+function updateEx(id, key, val){
+  const ex = getExtra(id);
+  ex[key] = parseInt(val)||0;
+  saveState(); renderRank();
+}
+function updateExSub(id, key, year, val){
+  const ex = getExtra(id);
+  ex[key][year] = parseInt(val)||0;
+  saveState(); renderRank(); renderInputForm();
+}
+function resetAllInputs(){
+  if(!confirm('모든 비교과 입력값을 기본값으로 초기화합니다. 진행할까요?')) return;
+  STATE.extras = {};
+  saveState(); renderInputForm(); renderRank();
+}
+function downloadInputs(){
+  const blob = new Blob([JSON.stringify(STATE.extras, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `비교과입력_${STATE.school || '학교'}.json`;
+  a.click();
+}
+function loadInputs(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  const fr = new FileReader();
+  fr.onload = e=>{
+    try{
+      STATE.extras = JSON.parse(e.target.result);
+      saveState(); renderInputForm(); renderRank();
+      alert('불러오기 완료');
+    }catch(err){ alert('JSON 파싱 실패: '+err.message); }
+  };
+  fr.readAsText(file);
+}
+function downloadAllData(){
+  const blob = new Blob([JSON.stringify(STATE, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `전체데이터_${STATE.school || '학교'}_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+function loadAllData(ev){
+  const file = ev.target.files[0];
+  if(!file) return;
+  if(!confirm('현재 데이터를 덮어쓰고 백업 파일을 불러옵니다. 진행할까요?')) return;
+  const fr = new FileReader();
+  fr.onload = e=>{
+    try{
+      STATE = {...defaultState(), ...JSON.parse(e.target.result)};
+      saveState(); showMainScreen();
+      alert('불러오기 완료');
+    }catch(err){ alert('JSON 파싱 실패: '+err.message); }
+  };
+  fr.readAsText(file);
+}
+
+// 환산식 안내 동적 채우기
+function renderFormulaBox(){
+  const w = getWeights(STATE.freeSem);
+  const formulaEl = document.getElementById('formulaBox');
+  if(STATE.freeSem === '2'){
+    formulaEl.textContent = `1학년 2개 학기 자유학기제 운영교
+교과 = 96 + 28.8×(2학년 1학기 환산비) + 28.8×(2학년 2학기 환산비)
+          + 43.2×(3학년 1학기 환산비) + 43.2×(3학년 2학기 환산비)
+
+  ※ 1학년 1·2학기는 모두 P(자유학기) → 환산 제외
+  ※ 환산비 = (해당 학기 성취도별 환산점수 총합) / (과목 수 × 5)
+  ※ 성취도 환산: A=5, B=4, C=3, D=2, E=1
+  ※ 소수 넷째자리에서 반올림하여 셋째자리까지 산출`;
+  } else {
+    formulaEl.textContent = `1학년 1개 학기 자유학기제 운영교
+교과 = 96 + 14.4×(1학년 2학기 환산비)
+          + 28.8×(2학년 1학기 환산비) + 28.8×(2학년 2학기 환산비)
+          + 36.0×(3학년 1학기 환산비) + 36.0×(3학년 2학기 환산비)
+
+  ※ 1학년 1학기는 P(자유학기) → 환산 제외
+  ※ 환산비 = (해당 학기 성취도별 환산점수 총합) / (과목 수 × 5)
+  ※ 성취도 환산: A=5, B=4, C=3, D=2, E=1
+  ※ 소수 넷째자리에서 반올림하여 셋째자리까지 산출`;
+  }
+  const bongsa = document.getElementById('bongsaFormula');
+  const cfg = getYearConfig();
+  bongsa.textContent = `${cfg.label} 고입 — 학년별 연 ${cfg.bongsaHours}시간 기준
+${cfg.bongsaTiers.map(t=>`  - ${t.label} → ${t.score}점`).join('\n')}
+  + 봉사 관련 교내 표창 시 가산점 +1점`;
+  const infoYearNote = document.getElementById('infoYearNote');
+  if(infoYearNote) infoYearNote.textContent = cfg.subtitle;
+}
+
+// ===== 탭 =====
+function switchTab(name){
+  ['rank','lookup','input','info'].forEach(t=>{
+    const el = document.getElementById('tab-'+t);
+    if(el) el.style.display = (t===name)?'block':'none';
+  });
+  document.querySelectorAll('.tab').forEach((b,i)=>{
+    b.classList.toggle('active', ['rank','lookup','input','info'][i]===name);
+  });
+  if(name==='rank') renderRank();
+  if(name==='lookup') renderLookup();
+  if(name==='input') renderInputForm();
+  if(name==='info') renderFormulaBox();
+}
+
+// ===== 유틸 =====
+function escapeHtml(s){
+  if(s == null) return '';
+  return String(s).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// ===== 업로더 이벤트 =====
+const uploader = document.getElementById('uploader');
+const fileInput = document.getElementById('fileInput');
+uploader.addEventListener('click', ()=>fileInput.click());
+fileInput.addEventListener('change', e=>handleFiles(e.target.files));
+uploader.addEventListener('dragover', e=>{ e.preventDefault(); uploader.classList.add('dragover'); });
+uploader.addEventListener('dragleave', ()=>uploader.classList.remove('dragover'));
+uploader.addEventListener('drop', e=>{
+  e.preventDefault();
+  uploader.classList.remove('dragover');
+  handleFiles(e.dataTransfer.files);
+});
+
+// ===== 초기화 =====
+if(STATE.students && STATE.students.length > 0){
+  showMainScreen();
+} else {
+  showWelcomeScreen();
+}
+</script>
+</body>
+</html>
